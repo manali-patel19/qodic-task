@@ -58,11 +58,20 @@ src/
    npm run dev
    ```
 
-4. Health check:
 
-   ```bash
-   GET /health
-   ```
+## API Documentation (Swagger)
+
+Interactive API documentation is available via Swagger UI:
+
+http://localhost:4000/api-docs
+
+You can test all endpoints directly from the browser, including:
+- Authentication
+- File uploads (CSV/PDF)
+- Task CRUD
+- Summary endpoints
+
+
 
 ## Notes
 

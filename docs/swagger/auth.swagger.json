@@ -3,7 +3,7 @@
   "info": {
     "title": "Qodic Task API",
     "version": "1.0.0",
-    "description": "Swagger spec for authentication and upload APIs."
+    "description": "Authentication, upload, smart merge, todo CRUD, upload history, and summary APIs."
   },
   "servers": [
     {
@@ -12,69 +12,38 @@
     }
   ],
   "tags": [
-    {
-      "name": "Auth",
-      "description": "Authentication APIs"
-    },
-    {
-      "name": "Upload",
-      "description": "File upload and parsing APIs"
-    }
+    { "name": "Auth", "description": "Authentication APIs" },
+    { "name": "Upload", "description": "File upload and parsing APIs" },
+    { "name": "Todos", "description": "Todo CRUD APIs" },
+    { "name": "Reports", "description": "Upload history and summary APIs" }
   ],
   "paths": {
     "/auth/register": {
       "post": {
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Register a new user",
-        "description": "Creates a new user account and returns JWT token.",
+        "tags": ["Auth"],
+        "summary": "Register user",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterRequest"
-              },
-              "example": {
-                "name": "Manali Patel",
-                "email": "manali@example.com",
-                "password": "secret123"
-              }
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "User registered successfully",
+            "description": "Registered",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthSuccessResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/AuthSuccessResponse" }
               }
             }
           },
           "400": {
-            "description": "Validation error or user already exists",
+            "description": "Validation error",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "message": "Email already registered"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
               }
             }
           }
@@ -83,33 +52,22 @@
     },
     "/auth/login": {
       "post": {
-        "tags": [
-          "Auth"
-        ],
+        "tags": ["Auth"],
         "summary": "Login user",
-        "description": "Authenticates user and returns JWT token.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              },
-              "example": {
-                "email": "manali@example.com",
-                "password": "secret123"
-              }
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Login successful",
+            "description": "Logged in",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginSuccessResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/LoginSuccessResponse" }
               }
             }
           },
@@ -117,22 +75,7 @@
             "description": "Invalid credentials",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "message": "Invalid credentials"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
               }
             }
           }
@@ -141,33 +84,21 @@
     },
     "/upload": {
       "post": {
-        "tags": [
-          "Upload"
-        ],
-        "summary": "Upload CSV/PDF files and parse tasks",
-        "description": "Uploads multiple CSV/PDF files and returns structured task objects extracted from file content.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "tags": ["Upload"],
+        "summary": "Upload multiple CSV/PDF files",
+        "description": "Parses tasks and merges by appending into existing date buckets (never overwrites).",
+        "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "files"
-                ],
+                "required": ["files"],
                 "properties": {
                   "files": {
                     "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "binary"
-                    },
-                    "description": "Upload one or more CSV/PDF files with key name files."
+                    "items": { "type": "string", "format": "binary" }
                   }
                 }
               }
@@ -176,44 +107,227 @@
         },
         "responses": {
           "200": {
-            "description": "Files processed successfully",
+            "description": "Processed",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadSuccessResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/UploadSuccessResponse" }
               }
             }
           },
           "400": {
-            "description": "Invalid upload or parse failure",
+            "description": "Parse/upload error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/todos": {
+      "get": {
+        "tags": ["Todos"],
+        "summary": "List todos",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Todo list",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "message": "At least one CSV/PDF file is required"
+                  "type": "object",
+                  "properties": {
+                    "todos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/TodoObject" }
+                    }
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Unauthorized token",
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Todos"],
+        "summary": "Create todo",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTodoRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Todo created",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string", "example": "Todo created" },
+                    "todo": { "$ref": "#/components/schemas/TodoObject" }
+                  }
                 }
               }
             }
           },
-          "500": {
-            "description": "Internal server error",
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/todos/{id}": {
+      "put": {
+        "tags": ["Todos"],
+        "summary": "Update todo",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateTodoRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Todo updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string", "example": "Todo updated" },
+                    "todo": { "$ref": "#/components/schemas/TodoObject" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Todo not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Todos"],
+        "summary": "Delete todo",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Todo deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string", "example": "Todo deleted" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Todo not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get upload history",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Upload history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "history": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/UploadHistoryObject" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/summary": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Get summary grouped by date",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Date-wise status summary",
+            "content": {
+              "application/json": {
+                "example": {
+                  "2026-04-05": {
+                    "total": 4,
+                    "completed": 2,
+                    "pending": 1,
+                    "cancelled": 1
+                  }
                 }
               }
             }
@@ -233,165 +347,134 @@
     "schemas": {
       "RegisterRequest": {
         "type": "object",
-        "required": [
-          "name",
-          "email",
-          "password"
-        ],
+        "required": ["name", "email", "password"],
         "properties": {
-          "name": {
-            "type": "string",
-            "example": "Manali Patel"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "manali@example.com"
-          },
-          "password": {
-            "type": "string",
-            "format": "password",
-            "example": "secret123"
-          }
+          "name": { "type": "string", "example": "Manali Patel" },
+          "email": { "type": "string", "format": "email", "example": "manali@example.com" },
+          "password": { "type": "string", "format": "password", "example": "secret123" }
         }
       },
       "LoginRequest": {
         "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
+        "required": ["email", "password"],
         "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "manali@example.com"
-          },
-          "password": {
-            "type": "string",
-            "format": "password",
-            "example": "secret123"
-          }
-        }
-      },
-      "UserObject": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "6613f4e79a4f1c13420f4d22"
-          },
-          "name": {
-            "type": "string",
-            "example": "Manali Patel"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "manali@example.com"
-          }
-        }
-      },
-      "ParsedTaskObject": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "example": "Submit Qodic assignment"
-          },
-          "description": {
-            "type": "string",
-            "example": "Upload API implementation"
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-04-30T00:00:00.000Z"
-          }
-        }
-      },
-      "UploadedFileObject": {
-        "type": "object",
-        "properties": {
-          "originalName": {
-            "type": "string",
-            "example": "sample_tasks.csv"
-          },
-          "mimeType": {
-            "type": "string",
-            "example": "text/csv"
-          },
-          "size": {
-            "type": "number",
-            "example": 202
-          },
-          "fileUrl": {
-            "type": "string",
-            "example": "/uploads/1713989000000-123456789.csv"
-          }
-        }
-      },
-      "UploadSuccessResponse": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string",
-            "example": "Files processed successfully"
-          },
-          "uploadedFiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UploadedFileObject"
-            }
-          },
-          "totalParsed": {
-            "type": "number",
-            "example": 6
-          },
-          "tasks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParsedTaskObject"
-            }
-          }
+          "email": { "type": "string", "format": "email", "example": "manali@example.com" },
+          "password": { "type": "string", "format": "password", "example": "secret123" }
         }
       },
       "AuthSuccessResponse": {
         "type": "object",
         "properties": {
-          "message": {
-            "type": "string",
-            "example": "User registered successfully"
-          },
-          "token": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sample.token"
-          },
+          "message": { "type": "string", "example": "User registered successfully" },
+          "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sample.token" },
           "user": {
-            "$ref": "#/components/schemas/UserObject"
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "email": { "type": "string", "format": "email" }
+            }
           }
         }
       },
       "LoginSuccessResponse": {
         "type": "object",
         "properties": {
-          "message": {
-            "type": "string",
-            "example": "Login successful"
+          "message": { "type": "string", "example": "Login successful" },
+          "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sample.token" }
+        }
+      },
+      "CreateTodoRequest": {
+        "type": "object",
+        "required": ["title", "dueDate"],
+        "properties": {
+          "title": { "type": "string", "example": "Follow up with recruiter" },
+          "description": { "type": "string", "example": "Send profile and availability" },
+          "status": { "type": "string", "enum": ["pending", "completed", "cancelled"], "example": "pending" },
+          "dueDate": { "type": "string", "format": "date-time", "example": "2026-04-05T00:00:00.000Z" },
+          "sourceFile": { "type": "string", "example": "sample_tasks.csv" }
+        }
+      },
+      "UpdateTodoRequest": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+          "dueDate": { "type": "string", "format": "date-time" },
+          "sourceFile": { "type": "string" }
+        }
+      },
+      "TodoObject": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "user": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+          "dueDate": { "type": "string", "format": "date-time" },
+          "sourceFile": { "type": "string" },
+          "sourceUpload": { "type": "string" }
+        }
+      },
+      "UploadSuccessResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Files processed successfully" },
+          "uploadedFiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "originalName": { "type": "string" },
+                "mimeType": { "type": "string" },
+                "size": { "type": "number" },
+                "fileUrl": { "type": "string" }
+              }
+            }
           },
-          "token": {
-            "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.sample.token"
+          "totalParsed": { "type": "number", "example": 6 },
+          "insertedCount": { "type": "number", "example": 6 },
+          "skippedCount": { "type": "number", "example": 0 },
+          "uploadHistoryId": { "type": "string" },
+          "tasks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TodoObject" }
           }
+        }
+      },
+      "UploadHistoryObject": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "user": { "type": "string" },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "originalName": { "type": "string" },
+                "mimeType": { "type": "string" },
+                "size": { "type": "number" }
+              }
+            }
+          },
+          "parsedTasks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TodoObject" }
+          },
+          "insertedCount": { "type": "number" },
+          "skippedCount": { "type": "number" },
+          "status": { "type": "string", "enum": ["success", "failed"] },
+          "errorMessage": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
         }
       },
       "ErrorResponse": {
         "type": "object",
         "properties": {
-          "message": {
-            "type": "string",
-            "example": "Validation error"
-          }
+          "message": { "type": "string", "example": "Validation error" }
         }
       }
     }
